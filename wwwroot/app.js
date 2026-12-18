@@ -3,7 +3,7 @@ let active = 0;
 let cursor = 0;
 let me;
 let register = false;
-let previous = '';
+let roomVersion = 0;
 let loading = false;
 let pending = false;
 
@@ -14,7 +14,7 @@ async function request(path, data) {
     body: JSON.stringify(data)
   });
   const result = await response.json();
-  if (response.status === 401 && path === '/state') {
+  if (response.status === 401 && path !== '/login') {
     if (me) location.reload();
     el('auth').hidden = false;
     return null;
@@ -71,9 +71,10 @@ submit('credentials', async form => {
 el('logout').onclick = () => request('/logout', {}).then(() => location.reload()).catch(warn);
 
 function selectRoom(id) {
+  if (id === active) return;
   active = id;
+  roomVersion++;
   cursor = 0;
-  previous = '';
   el('feed').replaceChildren();
   el('composer').reset();
   el('conversation').hidden = !id;
@@ -86,29 +87,32 @@ function selectRoom(id) {
 
 el('back').onclick = () => selectRoom(0);
 el('close').onclick = () => el('dialog').close();
+
+function showParticipants(users) {
+  const group = el('kind').selectedIndex === 1;
+  el('group').hidden = !group;
+  el('group').required = group;
+  el('problem').textContent = '';
+  const people = el('people');
+  people.textContent = users.length ? '' : 'Поки що немає інших користувачів.';
+  for (const user of users) {
+    const label = element('label', user.name);
+    const input = document.createElement('input');
+    input.type = group ? 'checkbox' : 'radio';
+    input.name = 'user';
+    input.value = user.id;
+    label.prepend(input);
+    people.append(label);
+  }
+}
+
 el('start').onclick = async () => {
   try {
     const users = await request('/users');
     el('create').reset();
-    el('problem').textContent = '';
     el('openRoom').disabled = !users.length;
-    el('kind').onchange = () => {
-      const group = el('kind').selectedIndex === 1;
-      el('group').hidden = !group;
-      el('group').required = group;
-      el('people').replaceChildren();
-      if (!users.length) el('people').textContent = 'Поки що немає інших користувачів.';
-      for (const user of users) {
-        const label = element('label', user.name);
-        const input = document.createElement('input');
-        input.type = group ? 'checkbox' : 'radio';
-        input.name = 'user';
-        input.value = user.id;
-        label.prepend(input);
-        el('people').append(label);
-      }
-    };
-    el('kind').onchange();
+    el('kind').onchange = () => showParticipants(users);
+    showParticipants(users);
     el('dialog').showModal();
   } catch (error) {
     warn(error);
@@ -135,9 +139,6 @@ submit('composer', async form => {
 });
 
 function showRooms(rooms) {
-  const snapshot = JSON.stringify(rooms);
-  if (snapshot === previous) return;
-  previous = snapshot;
   el('rooms').replaceChildren();
   for (const room of rooms) {
     const name = room.title || room.people;
@@ -163,9 +164,10 @@ async function refresh() {
   pending = false;
   loading = true;
   const room = active;
+  const version = roomVersion;
   try {
     const state = await request('/state');
-    if (!state || room !== active) return;
+    if (!state || version !== roomVersion) return;
     if (me && me.id !== state.me.id) return location.reload();
     me = state.me;
     el('account').textContent = '@' + me.name;
@@ -174,7 +176,7 @@ async function refresh() {
     if (!room) return;
     const feed = el('feed');
     const messages = await request('/messages/' + room + '?after=' + cursor);
-    if (room !== active) return;
+    if (version !== roomVersion) return;
     const follow = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 70;
     for (const message of messages) {
       const bubble = element('div', '');
@@ -190,7 +192,7 @@ async function refresh() {
     warn(error);
   } finally {
     loading = false;
-    if (pending || active !== room) refresh();
+    if (pending) refresh();
   }
 }
 
