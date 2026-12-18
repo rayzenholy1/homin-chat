@@ -1,0 +1,51 @@
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0; font: 16px/1.45 system-ui, sans-serif; color: #172e32; background: #eff5f3 }
+button, input, select { font: inherit; border-radius: 12px; padding: 11px 15px; min-width: 0 }
+button { cursor: pointer; background: #09695c; color: white; border: 0; font-weight: 600 }
+button:hover { filter: brightness(1.12) }
+button:disabled { opacity: .55 }
+input, select { width: 100%; border: 1px solid #cedcd8; background: white; color: inherit }
+:focus-visible { outline: 3px solid #55bbaa }
+.link { background: transparent; color: #09695c }
+strong { font-size: 25px; letter-spacing: -1px; color: #09695c }
+h1, h2, p { margin: 0 }
+h2 { font-size: 20px }
+main { height: 100dvh; display: grid }
+#auth { place-items: center; background: radial-gradient(ellipse at top left, #bcebdd, transparent 65%), #eff5f3; overflow: auto }
+#credentials, dialog { width: min(420px, 94vw); background: white; border: none; padding: 32px; border-radius: 24px; box-shadow: 0 16px 60px #144e4520 }
+dialog::backdrop { background: #132d3280 }
+form, label { display: grid; gap: 16px }
+label { gap: 6px; font-size: 15px }
+#chat { grid-template-columns: min(340px, 35%) minmax(0,1fr) }
+aside, section { display: grid; grid-template-rows: auto 1fr auto; min-height: 0; min-width: 0 }
+aside { background: white; border-right: 1px solid #dae6e2 }
+header, footer, #composer { display: flex; align-items: center; justify-content: space-between; padding: 16px; background: white; gap: 10px }
+header div, footer b { min-width: 0; overflow-wrap: anywhere }
+#members { max-height: 65px; overflow: auto }
+nav, article, #people { overflow: auto; padding: 12px }
+nav button { width: 100%; text-align: left; background: transparent; color: inherit; margin-bottom: 5px }
+nav button:hover, nav .selected { background: #d9f3ea }
+small { display: block; font-weight: normal; color: #526b68 }
+nav small, nav b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+#empty { display: grid; place-items: center; text-align: center; color: #526b68 }
+article { padding: 24px clamp(14px, 4vw, 72px) }
+article div { width: fit-content; max-width: 85%; background: white; border-radius: 16px 16px 16px 3px; padding: 10px 16px; margin-bottom: 10px; overflow-wrap: anywhere }
+article b { color: #09695c; font-size: 14px }
+article p { white-space: pre-wrap }
+article small { font-size: 11px; text-align: right; margin-top: 4px }
+.mine { margin-left: auto; background: #c8f1df; border-radius: 16px 16px 3px 16px }
+#people { max-height: 35dvh; padding: 0 }
+#people label { display: flex; gap: 12px; padding: 8px; cursor: pointer }
+#people input { width: auto; accent-color: #09695c }
+#problem { color: #a12f2b }
+#error { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); padding: 10px 18px; border-radius: 12px; background: #842323; color: white; pointer-events: none; animation: fade 5s forwards }
+@keyframes fade { 90% {opacity: 1} 100% {opacity: 0} }
+#back { display: none }
+@media (max-width: 760px) {
+  #chat { grid-template-columns: 100% }
+  #empty, .reading aside { display: none }
+  #back { display: block; white-space: nowrap }
+  section header { justify-content: start }
+  #composer { padding: 10px }
+}

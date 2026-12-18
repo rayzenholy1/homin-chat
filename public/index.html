@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="uk">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Гомін · Чати</title>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+<main id="auth" hidden>
+  <form id="credentials">
+    <strong>Гомін</strong>
+    <h1 id="heading">Вхід</h1>
+    <label>Логін<input name="name" autocomplete="username" required pattern="[a-zA-Z0-9_]{3,24}" placeholder="3–24 літери A–Z, цифри або _"></label>
+    <label>Пароль<input name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="128" placeholder="Від 8 символів"></label>
+    <button id="submitAuth">Увійти</button>
+    <button type="button" class="link" id="toggle">Створити акаунт</button>
+  </form>
+</main>
+<main id="chat" hidden>
+  <aside>
+    <header><strong>Гомін</strong><button id="start">+ Новий чат</button></header>
+    <nav id="rooms"></nav>
+    <footer><b id="account"></b><button class="link" id="logout">Вийти</button></footer>
+  </aside>
+  <section id="empty"><h2>Оберіть чат або почніть розмову</h2></section>
+  <section id="conversation" hidden>
+    <header><button class="link" id="back">← Чати</button><div><b id="title"></b><small id="members"></small></div></header>
+    <article id="feed" aria-live="polite"></article>
+    <form id="composer"><input name="body" placeholder="Напишіть повідомлення…" aria-label="Повідомлення" maxlength="4000" required><button>Надіслати</button></form>
+  </section>
+</main>
+<dialog id="dialog">
+  <form id="create">
+    <header><h2>Новий чат</h2><button type="button" class="link" id="close" aria-label="Закрити">×</button></header>
+    <label>Тип чату<select id="kind"><option>Особистий</option><option>Група</option></select></label>
+    <input id="group" placeholder="Назва групи" aria-label="Назва групи" maxlength="60" hidden>
+    <div id="people"></div>
+    <button id="openRoom">Створити чат</button>
+    <small id="problem" role="alert"></small>
+  </form>
+</dialog>
+<p id="error" role="alert" hidden></p>
+</html>
