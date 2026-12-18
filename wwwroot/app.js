@@ -5,6 +5,7 @@ let me;
 let register = false;
 let previous = '';
 let loading = false;
+let pending = false;
 
 async function request(path, data) {
   const response = await fetch(path, data && {
@@ -155,7 +156,11 @@ function showRooms(rooms) {
 const date = new Intl.DateTimeFormat('uk', { dateStyle: 'short', timeStyle: 'short' });
 
 async function refresh() {
-  if (loading) return;
+  if (loading) {
+    pending = true;
+    return;
+  }
+  pending = false;
   loading = true;
   const room = active;
   try {
@@ -185,9 +190,26 @@ async function refresh() {
     warn(error);
   } finally {
     loading = false;
-    if (active !== room) refresh();
+    if (pending || active !== room) refresh();
   }
 }
 
-refresh();
-setInterval(() => { if (me) refresh(); }, 1200);
+const connection = new signalR.HubConnectionBuilder()
+  .withUrl('/chat')
+  .withAutomaticReconnect()
+  .build();
+
+async function connect() {
+  try {
+    await connection.start();
+    await refresh();
+  } catch {
+    await refresh();
+    if (me) setTimeout(connect, 3000);
+  }
+}
+
+connection.on('Changed', refresh);
+connection.onreconnected(refresh);
+connection.onclose(() => setTimeout(connect, 3000));
+refresh().then(() => { if (me) connect(); });
