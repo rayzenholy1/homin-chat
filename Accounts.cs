@@ -23,7 +23,11 @@ public static class Accounts
         if (input.Password is not { Length: >= 8 and <= 128 })
             return Results.BadRequest(new { error = "Пароль має містити 8–128 символів." });
 
-        var user = new User { Name = input.Name!.ToLowerInvariant() };
+        var name = input.Name!.ToLowerInvariant();
+        if (await db.Users.AnyAsync(u => u.Name == name))
+            return Results.Conflict(new { error = "Логін уже зайнятий." });
+
+        var user = new User { Name = name };
         user.PasswordHash = hasher.HashPassword(user, input.Password);
         db.Users.Add(user);
         try

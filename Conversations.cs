@@ -15,20 +15,22 @@ public static class Conversations
     public static async Task<IResult> State(ClaimsPrincipal user, ChatDb db)
     {
         var id = user.CurrentId();
-        var rooms = await db.ForUser(id).Select(room => new
-        {
-            room.Id,
-            room.Title,
-            Names = room.Members.Where(u => u.Id != id).OrderBy(u => u.Name).Select(u => u.Name).ToList(),
-            Last = room.Messages.OrderByDescending(m => m.Id).Select(m => new { m.Id, m.Body }).FirstOrDefault()
-        }).ToListAsync();
+        var rooms = await db.ForUser(id)
+            .OrderByDescending(room => room.Messages.Max(m => (int?)m.Id))
+            .ThenByDescending(room => room.Id)
+            .Select(room => new
+            {
+                room.Id,
+                room.Title,
+                People = string.Join(", ", room.Members.Where(u => u.Id != id)
+                    .OrderBy(u => u.Name).Select(u => u.Name)),
+                Preview = room.Messages.OrderByDescending(m => m.Id)
+                    .Select(m => m.Body).FirstOrDefault()
+            })
+            .ToListAsync();
 
-        return Results.Ok(new
-        {
-            Me = new { Id = id, user.Identity!.Name },
-            Rooms = rooms.OrderByDescending(r => r.Last?.Id).ThenByDescending(r => r.Id)
-                .Select(r => new { r.Id, r.Title, People = string.Join(", ", r.Names), Preview = r.Last?.Body })
-        });
+        var me = new { Id = id, user.Identity!.Name };
+        return Results.Ok(new { me, rooms });
     }
 
     public static async Task<IResult> Create(NewRoom input, ClaimsPrincipal user, ChatDb db,
@@ -44,9 +46,14 @@ public static class Conversations
         if (title is { Length: 0 or > 60 })
             return Results.BadRequest(new { error = "Вкажіть назву групи до 60 символів." });
 
-        var key = title == null ? string.Join(":", ids) : null;
-        if (key != null && await db.Rooms.SingleOrDefaultAsync(r => r.DirectKey == key) is { } existing)
-            return Results.Ok(new { existing.Id });
+        // Одна пара користувачів має один чат незалежно від того, хто почав розмову.
+        string? key = null;
+        if (title == null)
+        {
+            key = string.Join(":", ids);
+            var existing = await db.Rooms.SingleOrDefaultAsync(r => r.DirectKey == key);
+            if (existing != null) return Results.Ok(new { existing.Id });
+        }
 
         var members = await db.Users.Where(u => ids.Contains(u.Id)).ToListAsync();
         if (members.Count != ids.Length)
