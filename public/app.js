@@ -28,9 +28,12 @@ function element(tag, text) {
   return node;
 }
 
+let errorTimer;
 function warn(error) {
+  clearTimeout(errorTimer);
   el('error').textContent = error.message;
   el('error').hidden = false;
+  errorTimer = setTimeout(() => { el('error').hidden = true; }, 5000);
 }
 
 function submit(id, action) {
@@ -123,7 +126,10 @@ submit('composer', async form => {
   const body = form.elements.body.value;
   const room = active;
   await request('/messages/' + room, { body });
-  if (room === active && form.elements.body.value === body) form.reset();
+  if (room === active && form.elements.body.value === body) {
+    form.reset();
+    form.elements.body.focus();
+  }
   await refresh();
 });
 
