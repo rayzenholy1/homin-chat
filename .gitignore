@@ -1,1 +1,6 @@
 *.sqlite*
+bin/
+obj/
+.vs/
+*.user
+*.db*
